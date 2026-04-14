@@ -1,0 +1,20 @@
+FROM node:25-slim as builder
+
+WORKDIR /app
+
+#Leverages Docker's layer caching for faster builds, first node_modules then the rest of the app
+COPY package.json package-lock.json ./      
+
+RUN npm ci 
+
+COPY . .
+
+RUN npm run build
+
+FROM busybox:1.30 AS runner
+
+WORKDIR /app
+
+COPY --from=builder /app/dist .
+
+CMD ["busybox", "httpd", "-f", "-v", "-p", "8080"]
